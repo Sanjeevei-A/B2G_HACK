@@ -1,0 +1,180 @@
+{% extends 'base.html' %}
+{% block title %}Matching Engine{% endblock %}
+{% block page_title %}Matching Engine{% endblock %}
+
+{% block extra_styles %}
+<style>
+.engine-hero {
+    background: linear-gradient(135deg, rgba(74,222,128,0.06), rgba(45,212,191,0.04));
+    border: 1px solid rgba(74,222,128,0.15);
+    border-radius: var(--radius);
+    padding: 32px;
+    text-align: center;
+    margin-bottom: 24px;
+}
+.engine-status {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 24px;
+    margin: 20px 0;
+}
+.engine-stat {
+    text-align: center;
+}
+.engine-stat .val {
+    font-family: 'Fraunces', serif;
+    font-size: 40px;
+    font-weight: 800;
+    line-height: 1;
+}
+.engine-stat .lbl { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+.engine-divider { width: 1px; height: 60px; background: var(--border); }
+.match-arrow { font-size: 28px; color: var(--green); }
+</style>
+{% endblock %}
+
+{% block content %}
+{% if triggered %}
+<div class="alert alert-success">⚡ Matching engine executed. All optimal matches have been generated.</div>
+{% endif %}
+
+<div class="engine-hero">
+    <div style="font-family:'Fraunces',serif;font-size:26px;font-weight:700;margin-bottom:8px">Rule-Based Allocation Engine</div>
+    <p style="color:var(--text-muted);font-size:14px">Prioritizes matches by expiry urgency, geographic proximity, and demand gap size</p>
+
+    <div class="engine-status">
+        <div class="engine-stat">
+            <div class="val" style="color:var(--amber)">{{ ready_surplus }}</div>
+            <div class="lbl">Surplus Ready</div>
+        </div>
+        <div class="engine-divider"></div>
+        <div class="match-arrow">⚡</div>
+        <div class="engine-divider"></div>
+        <div class="engine-stat">
+            <div class="val" style="color:var(--red)">{{ open_demands }}</div>
+            <div class="lbl">Open Demands</div>
+        </div>
+    </div>
+
+    <form method="POST" action="/matching">
+        <button type="submit" class="btn btn-primary" style="font-size:15px;padding:14px 32px">
+            ⚡ Run Matching Engine
+        </button>
+    </form>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <div class="card-title">All Matches</div>
+        <span class="badge badge-gray">{{ matches|length }} total</span>
+    </div>
+    <div class="table-wrapper">
+        {% if matches %}
+        <table>
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Food Item</th>
+                    <th>Donor</th>
+                    <th>→</th>
+                    <th>NGO</th>
+                    <th>Meals</th>
+                    <th>Score</th>
+                    <th>Urgency</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for m in matches %}
+                <tr id="match-{{ m.id }}">
+                    <td style="color:var(--text-dim)">#{{ m.id }}</td>
+                    <td>
+                        <strong>{{ m.food_type }}</strong>
+                        <div style="font-size:11px;color:var(--text-dim)">Exp: {{ m.expiry_time[:16] }}</div>
+                    </td>
+                    <td style="color:var(--text-muted);font-size:13px">
+                        {{ m.donor_name }}
+                        <div style="font-size:11px">📍 {{ m.donor_zone }}</div>
+                    </td>
+                    <td style="color:var(--green);font-size:18px">→</td>
+                    <td style="color:var(--text-muted);font-size:13px">
+                        {{ m.ngo_name }}
+                        <div style="font-size:11px">📍 {{ m.ngo_zone }}</div>
+                    </td>
+                    <td><strong>{{ m.meals_matched }}</strong></td>
+                    <td>
+                        <div style="font-size:12px;color:var(--green);font-weight:700">{{ (m.match_score * 100)|int }}%</div>
+                        <div class="score-bar" style="width:70px">
+                            <div class="score-fill" style="width:{{ (m.match_score * 100)|int }}%"></div>
+                        </div>
+                    </td>
+                    <td>
+                        {% if m.urgency == 'critical' %}
+                        <span class="badge badge-red">Critical</span>
+                        {% elif m.urgency == 'high' %}
+                        <span class="badge badge-amber">High</span>
+                        {% elif m.urgency == 'medium' %}
+                        <span class="badge badge-blue">Medium</span>
+                        {% else %}
+                        <span class="badge badge-gray">Low</span>
+                        {% endif %}
+                    </td>
+                    <td id="status-{{ m.id }}">
+                        {% if m.status == 'delivered' %}
+                        <span class="badge badge-green">✓ Delivered</span>
+                        {% elif m.status == 'in_transit' %}
+                        <span class="badge badge-amber">🚚 In Transit</span>
+                        {% else %}
+                        <span class="badge badge-gray">⏳ Pending</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if m.status == 'pending' %}
+                        <button class="btn btn-secondary btn-sm" onclick="confirm_action({{ m.id }}, 'pickup')">✓ Pickup</button>
+                        {% elif m.status == 'in_transit' %}
+                        <button class="btn btn-primary btn-sm" onclick="confirm_action({{ m.id }}, 'delivery')">✓ Delivered</button>
+                        {% else %}
+                        <span style="font-size:12px;color:var(--text-dim)">Complete</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="empty-state">
+            <div class="icon">⚡</div>
+            <p>No matches yet. Click "Run Matching Engine" to generate optimal pairings.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function confirm_action(matchId, action) {
+    fetch(`/api/confirm/${matchId}/${action}`, { method: 'POST' })
+    .then(r => r.json())
+    .then(data => {
+        if (data.success) {
+            const statusCell = document.getElementById(`status-${matchId}`);
+            const row = document.getElementById(`match-${matchId}`);
+            if (action === 'pickup') {
+                statusCell.innerHTML = '<span class="badge badge-amber">🚚 In Transit</span>';
+                row.querySelectorAll('button').forEach(b => {
+                    b.className = 'btn btn-primary btn-sm';
+                    b.textContent = '✓ Delivered';
+                    b.onclick = () => confirm_action(matchId, 'delivery');
+                });
+            } else {
+                statusCell.innerHTML = '<span class="badge badge-green">✓ Delivered</span>';
+                row.querySelectorAll('button').forEach(b => b.replaceWith(Object.assign(document.createElement('span'), { style: 'font-size:12px;color:var(--text-dim)', textContent: 'Complete' })));
+            }
+        }
+    });
+}
+</script>
+{% endblock %}

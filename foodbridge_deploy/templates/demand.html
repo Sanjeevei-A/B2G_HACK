@@ -1,0 +1,138 @@
+{% extends 'base.html' %}
+{% block title %}Demand Logging{% endblock %}
+{% block page_title %}Demand Logging{% endblock %}
+
+{% block content %}
+<div class="section-header mb-6">
+    <div>
+        <div class="section-title">Log Meal Demand</div>
+        <p style="color:var(--text-muted);font-size:14px;margin-top:4px">NGOs and partners record their daily meal requirements</p>
+    </div>
+</div>
+
+{% if success %}
+<div class="alert alert-success">✅ Demand entry logged successfully. The matching engine will prioritize this request.</div>
+{% endif %}
+{% if errors %}
+<div class="alert alert-error">❌ {{ errors|join(', ') }}</div>
+{% endif %}
+
+<div class="grid-2">
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title">New Demand Request</div>
+        </div>
+        <form method="POST" action="/demand">
+            <div class="form-grid">
+                <div class="form-group full">
+                    <label>NGO / Distribution Partner *</label>
+                    <select name="ngo_id" required>
+                        <option value="">Select organization...</option>
+                        {% for ngo in ngos %}
+                        <option value="{{ ngo.id }}" {% if form and form.ngo_id == ngo.id|string %}selected{% endif %}>
+                            {{ ngo.name }} ({{ ngo.zone }} Zone — Cap. {{ ngo.capacity }})
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Meals Required *</label>
+                    <input type="number" name="meals_required" min="1" placeholder="Number of meals" required
+                           value="{{ form.meals_required if form else '' }}">
+                </div>
+
+                <div class="form-group">
+                    <label>Urgency Level *</label>
+                    <select name="urgency" required>
+                        <option value="">Select urgency...</option>
+                        <option value="critical" style="color:#f87171">🔴 Critical — Immediate need</option>
+                        <option value="high" style="color:#fbbf24">🟡 High — Within 4 hours</option>
+                        <option value="medium" style="color:#60a5fa">🔵 Medium — Same day</option>
+                        <option value="low" style="color:#7a8c7e">⚪ Low — Flexible timing</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Distribution Window Start *</label>
+                    <input type="datetime-local" name="distribution_window_start" required
+                           value="{{ form.distribution_window_start if form else '' }}">
+                </div>
+
+                <div class="form-group">
+                    <label>Distribution Window End *</label>
+                    <input type="datetime-local" name="distribution_window_end" required
+                           value="{{ form.distribution_window_end if form else '' }}">
+                </div>
+
+                <div class="form-group full">
+                    <label>Additional Notes</label>
+                    <textarea name="notes" rows="2" placeholder="Any dietary restrictions, special requirements...">{{ form.notes if form else '' }}</textarea>
+                </div>
+            </div>
+
+            <div style="margin-top:20px;display:flex;gap:10px">
+                <button type="submit" class="btn btn-primary">📋 Submit Demand Request</button>
+                <a href="/demand" class="btn btn-secondary">Cancel</a>
+            </div>
+        </form>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title">Open Demand Requests</div>
+            <span class="badge badge-gray">{{ demand_list|length }} entries</span>
+        </div>
+        <div class="table-wrapper">
+            {% if demand_list %}
+            <table>
+                <thead>
+                    <tr>
+                        <th>NGO</th>
+                        <th>Meals</th>
+                        <th>Urgency</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for d in demand_list %}
+                    <tr>
+                        <td>
+                            <strong style="display:block">{{ d.ngo_name }}</strong>
+                            <span style="font-size:12px;color:var(--text-muted)">{{ d.zone }}</span>
+                        </td>
+                        <td><strong>{{ d.meals_required }}</strong></td>
+                        <td>
+                            {% if d.urgency == 'critical' %}
+                            <span class="badge badge-red">🔴 Critical</span>
+                            {% elif d.urgency == 'high' %}
+                            <span class="badge badge-amber">🟡 High</span>
+                            {% elif d.urgency == 'medium' %}
+                            <span class="badge badge-blue">🔵 Medium</span>
+                            {% else %}
+                            <span class="badge badge-gray">⚪ Low</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if d.status == 'open' %}
+                            <span class="badge badge-green">Open</span>
+                            {% elif d.status == 'matched' %}
+                            <span class="badge badge-teal">Matched</span>
+                            {% else %}
+                            <span class="badge badge-gray">{{ d.status }}</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="empty-state">
+                <div class="icon">📋</div>
+                <p>No demand entries yet.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

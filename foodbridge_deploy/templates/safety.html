@@ -1,0 +1,120 @@
+{% extends 'base.html' %}
+{% block title %}Safety Checks{% endblock %}
+{% block page_title %}Food Safety Validation{% endblock %}
+
+{% block content %}
+<div class="section-header mb-6">
+    <div>
+        <div class="section-title">Safety Validation Layer</div>
+        <p style="color:var(--text-muted);font-size:14px;margin-top:4px">Mandatory quality checks before food is cleared for redistribution</p>
+    </div>
+</div>
+
+{% if success %}
+<div class="alert alert-success">✅ Safety check recorded. Food status updated accordingly.</div>
+{% endif %}
+
+<div class="grid-2">
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title">🛡️ Run Safety Check</div>
+            <span class="badge badge-red">Mandatory</span>
+        </div>
+        <form method="POST" action="/safety">
+            <div class="form-grid">
+                <div class="form-group full">
+                    <label>Select Surplus Item *</label>
+                    <select name="surplus_id" required>
+                        <option value="">Choose item to inspect...</option>
+                        {% for s in surplus_list %}
+                        <option value="{{ s.id }}">
+                            #{{ s.id }} — {{ s.food_type }} ({{ s.quantity }}kg) from {{ s.donor_name }}
+                            {% if s.safety_confirmed %}✓{% else %}⚠️{% endif %}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-group full">
+                    <label>Inspector Name *</label>
+                    <input type="text" name="checker" placeholder="Your full name" required>
+                </div>
+
+                <div class="form-group full" style="gap:10px">
+                    <label>Safety Checklist</label>
+                    <div class="checkbox-row">
+                        <input type="checkbox" name="expiry_valid" id="expiry_valid">
+                        <label for="expiry_valid">📅 Expiry date is valid and not exceeded</label>
+                    </div>
+                    <div class="checkbox-row">
+                        <input type="checkbox" name="condition_ok" id="condition_ok">
+                        <label for="condition_ok">👁️ Food condition is acceptable for consumption</label>
+                    </div>
+                    <div class="checkbox-row">
+                        <input type="checkbox" name="temperature_ok" id="temperature_ok">
+                        <label for="temperature_ok">🌡️ Temperature storage conditions are appropriate</label>
+                    </div>
+                    <div class="checkbox-row">
+                        <input type="checkbox" name="packaging_ok" id="packaging_ok">
+                        <label for="packaging_ok">📦 Packaging is intact with no contamination risk</label>
+                    </div>
+                </div>
+
+                <div class="form-group full">
+                    <label>Inspector Notes</label>
+                    <textarea name="notes" rows="2" placeholder="Any observations or concerns..."></textarea>
+                </div>
+            </div>
+
+            <div style="margin-top:20px;display:flex;gap:10px">
+                <button type="submit" class="btn btn-primary">🛡️ Submit Safety Check</button>
+                <a href="/safety" class="btn btn-secondary">Clear</a>
+            </div>
+        </form>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title">Recent Safety Checks</div>
+        </div>
+        <div class="table-wrapper">
+            {% if checks %}
+            <table>
+                <thead>
+                    <tr>
+                        <th>Item</th>
+                        <th>Inspector</th>
+                        <th>Result</th>
+                        <th>Time</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for c in checks %}
+                    <tr>
+                        <td>
+                            <strong>{{ c.food_type }}</strong>
+                            <div style="font-size:11px;color:var(--text-dim)">{{ c.donor_name }}</div>
+                        </td>
+                        <td style="font-size:13px;color:var(--text-muted)">{{ c.checker }}</td>
+                        <td>
+                            {% if c.passed %}
+                            <span class="badge badge-green">✓ Passed</span>
+                            {% else %}
+                            <span class="badge badge-red">✗ Failed</span>
+                            {% endif %}
+                        </td>
+                        <td style="font-size:12px;color:var(--text-dim)">{{ c.checked_at[:16] }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="empty-state">
+                <div class="icon">🛡️</div>
+                <p>No safety checks recorded yet.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

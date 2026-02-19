@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+{% block title %}Donors{% endblock %}
+{% block page_title %}Donor Registry{% endblock %}
+
+{% block content %}
+{% if success %}
+<div class="alert alert-success">✅ Donor registered successfully.</div>
+{% endif %}
+
+<div class="grid-2">
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title">Register New Donor</div>
+        </div>
+        <form method="POST" action="/donors">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>Contact Person *</label>
+                    <input type="text" name="name" placeholder="Full name" required>
+                </div>
+                <div class="form-group">
+                    <label>Organization</label>
+                    <input type="text" name="organization" placeholder="Hotel, restaurant, etc.">
+                </div>
+                <div class="form-group">
+                    <label>Contact Number *</label>
+                    <input type="text" name="contact" placeholder="Phone number" required>
+                </div>
+                <div class="form-group">
+                    <label>Zone *</label>
+                    <select name="zone" required>
+                        <option value="">Select zone...</option>
+                        <option>North</option><option>South</option>
+                        <option>East</option><option>West</option><option>Central</option>
+                    </select>
+                </div>
+                <div class="form-group full">
+                    <label>Address *</label>
+                    <input type="text" name="address" placeholder="Full address" required>
+                </div>
+            </div>
+            <div style="margin-top:20px">
+                <button type="submit" class="btn btn-primary">🏪 Register Donor</button>
+            </div>
+        </form>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title">Registered Donors</div>
+            <span class="badge badge-gray">{{ donors_list|length }} total</span>
+        </div>
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Name / Organization</th>
+                        <th>Zone</th>
+                        <th>Surplus</th>
+                        <th>Total KG</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for d in donors_list %}
+                    <tr>
+                        <td>
+                            <strong>{{ d.name }}</strong>
+                            {% if d.organization %}
+                            <div style="font-size:11px;color:var(--text-muted)">{{ d.organization }}</div>
+                            {% endif %}
+                        </td>
+                        <td><span class="badge badge-gray">{{ d.zone }}</span></td>
+                        <td>{{ d.total_surplus }}</td>
+                        <td>{{ d.total_kg }} kg</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

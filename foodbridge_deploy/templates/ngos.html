@@ -1,0 +1,83 @@
+{% extends 'base.html' %}
+{% block title %}NGOs{% endblock %}
+{% block page_title %}NGO & Partner Registry{% endblock %}
+
+{% block content %}
+{% if success %}
+<div class="alert alert-success">✅ NGO registered successfully.</div>
+{% endif %}
+
+<div class="grid-2">
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title">Register New NGO</div>
+        </div>
+        <form method="POST" action="/ngos">
+            <div class="form-grid">
+                <div class="form-group full">
+                    <label>Organization Name *</label>
+                    <input type="text" name="name" placeholder="NGO or partner name" required>
+                </div>
+                <div class="form-group">
+                    <label>Contact Number *</label>
+                    <input type="text" name="contact" placeholder="Phone number" required>
+                </div>
+                <div class="form-group">
+                    <label>Zone *</label>
+                    <select name="zone" required>
+                        <option value="">Select zone...</option>
+                        <option>North</option><option>South</option>
+                        <option>East</option><option>West</option><option>Central</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Daily Meal Capacity *</label>
+                    <input type="number" name="capacity" min="1" placeholder="Max meals per day" required>
+                </div>
+                <div class="form-group">
+                    <!-- placeholder for layout -->
+                </div>
+                <div class="form-group full">
+                    <label>Address *</label>
+                    <input type="text" name="address" placeholder="Full address" required>
+                </div>
+            </div>
+            <div style="margin-top:20px">
+                <button type="submit" class="btn btn-primary">🤝 Register NGO</button>
+            </div>
+        </form>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title">Registered NGOs</div>
+            <span class="badge badge-gray">{{ ngos_list|length }} total</span>
+        </div>
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Organization</th>
+                        <th>Zone</th>
+                        <th>Capacity</th>
+                        <th>Requests</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for n in ngos_list %}
+                    <tr>
+                        <td>
+                            <strong>{{ n.name }}</strong>
+                            <div style="font-size:11px;color:var(--text-muted)">{{ n.contact }}</div>
+                        </td>
+                        <td><span class="badge badge-teal">{{ n.zone }}</span></td>
+                        <td>{{ n.capacity }}/day</td>
+                        <td>{{ n.total_requests }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

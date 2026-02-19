@@ -1,0 +1,274 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Impact Dashboard{% endblock %}
+
+{% block extra_styles %}
+<style>
+.hero-banner {
+    background: linear-gradient(135deg, rgba(74,222,128,0.08) 0%, rgba(45,212,191,0.05) 100%);
+    border: 1px solid rgba(74,222,128,0.15);
+    border-radius: var(--radius);
+    padding: 28px 32px;
+    margin-bottom: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    overflow: hidden;
+    position: relative;
+}
+.hero-banner::before {
+    content: '';
+    position: absolute;
+    right: -60px; top: -60px;
+    width: 200px; height: 200px;
+    background: radial-gradient(circle, rgba(74,222,128,0.1), transparent 70%);
+    border-radius: 50%;
+}
+.hero-heading {
+    font-family: 'Fraunces', serif;
+    font-size: 32px;
+    font-weight: 800;
+    color: var(--text);
+    line-height: 1.1;
+    margin-bottom: 6px;
+}
+.hero-sub { font-size: 15px; color: var(--text-muted); }
+.hero-cta { display: flex; gap: 10px; }
+
+.chart-area {
+    height: 180px;
+    display: flex;
+    align-items: flex-end;
+    gap: 6px;
+    padding: 0 4px;
+}
+.chart-bar-wrap { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: 1; }
+.chart-bar {
+    background: linear-gradient(180deg, var(--green), var(--green-dim));
+    border-radius: 4px 4px 0 0;
+    width: 100%;
+    opacity: 0.8;
+    transition: opacity 0.2s;
+    min-height: 4px;
+}
+.chart-bar:hover { opacity: 1; }
+.chart-bar.demand { background: linear-gradient(180deg, var(--amber), var(--amber-dim)); }
+.chart-label { font-size: 10px; color: var(--text-dim); }
+
+.match-status-delivered { color: var(--green); }
+.match-status-in_transit { color: var(--amber); }
+.match-status-pending { color: var(--text-muted); }
+
+.donut-wrap { position: relative; display: flex; align-items: center; gap: 20px; }
+.donut-legend { display: flex; flex-direction: column; gap: 8px; }
+.legend-item { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.legend-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="hero-banner">
+    <div>
+        <div class="hero-heading">Real-Time Food Redistribution</div>
+        <div class="hero-sub">Connecting surplus donors with communities in need — intelligently and efficiently.</div>
+    </div>
+    <div class="hero-cta">
+        <a href="/surplus" class="btn btn-primary">+ Log Surplus</a>
+        <a href="/matching" class="btn btn-secondary">Run Matching</a>
+    </div>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card green">
+        <div class="stat-icon">🍽️</div>
+        <div class="stat-value">{{ meals_delivered }}</div>
+        <div class="stat-label">Meals Delivered</div>
+    </div>
+    <div class="stat-card amber">
+        <div class="stat-icon">🍱</div>
+        <div class="stat-value">{{ available_surplus }}</div>
+        <div class="stat-label">Available Surplus Entries</div>
+    </div>
+    <div class="stat-card red">
+        <div class="stat-icon">📋</div>
+        <div class="stat-value">{{ open_demands }}</div>
+        <div class="stat-label">Open Demand Requests</div>
+    </div>
+    <div class="stat-card blue">
+        <div class="stat-icon">⏱️</div>
+        <div class="stat-value">{{ avg_response }}<span style="font-size:16px;font-weight:400"> min</span></div>
+        <div class="stat-label">Avg. Response Time</div>
+    </div>
+</div>
+
+<div class="grid-2 mb-6">
+    <!-- Recent Matches -->
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title">Recent Matches</div>
+            <a href="/matching" class="btn btn-secondary btn-sm">View All</a>
+        </div>
+        <div class="table-wrapper">
+            {% if recent_matches %}
+            <table>
+                <thead>
+                    <tr>
+                        <th>Food</th>
+                        <th>Donor → NGO</th>
+                        <th>Meals</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for m in recent_matches %}
+                    <tr>
+                        <td>{{ m.food_type }}</td>
+                        <td style="color:var(--text-muted);font-size:12px">{{ m.donor_name }} → {{ m.ngo_name }}</td>
+                        <td><strong>{{ m.meals_matched }}</strong></td>
+                        <td>
+                            {% if m.status == 'delivered' %}
+                            <span class="badge badge-green">✓ Delivered</span>
+                            {% elif m.status == 'in_transit' %}
+                            <span class="badge badge-amber">🚚 In Transit</span>
+                            {% else %}
+                            <span class="badge badge-gray">⏳ Pending</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="empty-state">
+                <div class="icon">⚡</div>
+                <p>No matches yet. Run the matching engine to get started.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Activity Log -->
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title">Live Activity</div>
+            <span class="badge badge-green" style="font-size:10px">● Live</span>
+        </div>
+        {% for item in activity %}
+        <div class="activity-item">
+            <div class="activity-dot"
+                style="background: {% if item.event_type == 'match' %}var(--green)
+                {% elif item.event_type == 'surplus' %}var(--amber)
+                {% elif item.event_type == 'demand' %}var(--blue)
+                {% else %}var(--teal){% endif %}">
+            </div>
+            <div>
+                <div class="activity-text">{{ item.description }}</div>
+                <div class="activity-time">{{ item.created_at }}</div>
+            </div>
+        </div>
+        {% endfor %}
+        {% if not activity %}
+        <div class="empty-state">
+            <div class="icon">📝</div>
+            <p>No recent activity.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="grid-2">
+    <!-- Zone Distribution Chart -->
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title">Surplus by Zone</div>
+        </div>
+        <div class="donut-wrap">
+            <canvas id="zoneChart" width="160" height="160"></canvas>
+            <div class="donut-legend" id="zoneLegend"></div>
+        </div>
+    </div>
+
+    <!-- Urgency Distribution -->
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title">Demand Urgency Distribution</div>
+        </div>
+        <div id="urgencyBars" style="display:flex;flex-direction:column;gap:12px;margin-top:8px"></div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+const zoneData = {{ zone_data|safe }};
+const urgencyData = {{ urgency_data|safe }};
+
+// Donut chart
+const canvas = document.getElementById('zoneChart');
+const ctx = canvas.getContext('2d');
+const colors = ['#4ade80','#fbbf24','#60a5fa','#f87171','#2dd4bf'];
+const total = zoneData.reduce((s,d) => s+d.cnt, 0);
+
+let angle = -Math.PI / 2;
+const cx = 80, cy = 80, R = 65, r = 38;
+
+zoneData.forEach((d, i) => {
+    const slice = (d.cnt / (total||1)) * Math.PI * 2;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.arc(cx, cy, R, angle, angle + slice);
+    ctx.closePath();
+    ctx.fillStyle = colors[i % colors.length];
+    ctx.fill();
+    angle += slice;
+});
+
+// Inner circle (donut hole)
+ctx.beginPath();
+ctx.arc(cx, cy, r, 0, Math.PI * 2);
+ctx.fillStyle = '#141816';
+ctx.fill();
+
+// Center text
+ctx.fillStyle = '#e8ede9';
+ctx.font = 'bold 20px Fraunces, serif';
+ctx.textAlign = 'center';
+ctx.textBaseline = 'middle';
+ctx.fillText(total, cx, cy - 8);
+ctx.font = '10px DM Sans, sans-serif';
+ctx.fillStyle = '#7a8c7e';
+ctx.fillText('entries', cx, cy + 10);
+
+// Legend
+const legend = document.getElementById('zoneLegend');
+zoneData.forEach((d, i) => {
+    legend.innerHTML += `<div class="legend-item">
+        <div class="legend-dot" style="background:${colors[i%colors.length]}"></div>
+        <span>${d.zone}: <strong>${d.cnt}</strong></span>
+    </div>`;
+});
+if (!zoneData.length) legend.innerHTML = '<p style="color:var(--text-dim);font-size:13px">No data available</p>';
+
+// Urgency bars
+const urgencyContainer = document.getElementById('urgencyBars');
+const urgencyColors = { critical: '#f87171', high: '#fbbf24', medium: '#60a5fa', low: '#7a8c7e' };
+const maxU = Math.max(...urgencyData.map(d => d.cnt), 1);
+
+urgencyData.forEach(d => {
+    const pct = Math.round((d.cnt / maxU) * 100);
+    const col = urgencyColors[d.urgency] || '#7a8c7e';
+    urgencyContainer.innerHTML += `
+    <div>
+        <div style="display:flex;justify-content:space-between;margin-bottom:6px;font-size:13px">
+            <span style="text-transform:capitalize;font-weight:500">${d.urgency}</span>
+            <span style="color:var(--text-muted)">${d.cnt} requests</span>
+        </div>
+        <div style="height:8px;background:var(--bg3);border-radius:4px;overflow:hidden">
+            <div style="height:100%;width:${pct}%;background:${col};border-radius:4px;transition:width 1s ease"></div>
+        </div>
+    </div>`;
+});
+if (!urgencyData.length) urgencyContainer.innerHTML = '<p style="color:var(--text-dim);font-size:13px">No demand data yet.</p>';
+</script>
+{% endblock %}

@@ -1,0 +1,166 @@
+{% extends 'base.html' %}
+{% block title %}Surplus Entry{% endblock %}
+{% block page_title %}Surplus Entry{% endblock %}
+
+{% block content %}
+<div class="section-header mb-6">
+    <div>
+        <div class="section-title">Log Food Surplus</div>
+        <p style="color:var(--text-muted);font-size:14px;margin-top:4px">Record available food donations with safety confirmation</p>
+    </div>
+</div>
+
+{% if success %}
+<div class="alert alert-success">✅ Surplus entry successfully logged and available for matching.</div>
+{% endif %}
+
+{% if errors %}
+<div class="alert alert-error">❌ {{ errors|join(', ') }}</div>
+{% endif %}
+
+<div class="grid-2">
+    <!-- Form -->
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title">New Surplus Entry</div>
+            <span class="badge badge-amber">🔒 Safety Required</span>
+        </div>
+        <form method="POST" action="/surplus">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>Donor / Organization *</label>
+                    <select name="donor_id" required>
+                        <option value="">Select donor...</option>
+                        {% for donor in donors %}
+                        <option value="{{ donor.id }}" {% if form and form.donor_id == donor.id|string %}selected{% endif %}>
+                            {{ donor.name }} {% if donor.organization %}— {{ donor.organization }}{% endif %}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Food Type *</label>
+                    <input type="text" name="food_type" placeholder="e.g. Cooked Rice, Dal, Fruits" required
+                           value="{{ form.food_type if form else '' }}">
+                </div>
+
+                <div class="form-group">
+                    <label>Category</label>
+                    <select name="category">
+                        <option value="Cooked Food">Cooked Food</option>
+                        <option value="Raw Produce">Raw Produce</option>
+                        <option value="Packaged">Packaged</option>
+                        <option value="Dairy">Dairy</option>
+                        <option value="Bakery">Bakery</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Food Condition *</label>
+                    <select name="condition" required>
+                        <option value="">Select condition...</option>
+                        <option value="Excellent">Excellent</option>
+                        <option value="Good">Good</option>
+                        <option value="Acceptable">Acceptable</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Quantity *</label>
+                    <input type="number" name="quantity" min="1" placeholder="Enter amount" required
+                           value="{{ form.quantity if form else '' }}">
+                </div>
+
+                <div class="form-group">
+                    <label>Unit</label>
+                    <select name="unit">
+                        <option value="kg">Kilograms (kg)</option>
+                        <option value="liters">Liters</option>
+                        <option value="portions">Portions</option>
+                        <option value="boxes">Boxes</option>
+                        <option value="packets">Packets</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Pickup Ready Time *</label>
+                    <input type="datetime-local" name="pickup_ready" required
+                           value="{{ form.pickup_ready if form else '' }}">
+                </div>
+
+                <div class="form-group">
+                    <label>Expiry Time *</label>
+                    <input type="datetime-local" name="expiry_time" required
+                           value="{{ form.expiry_time if form else '' }}">
+                </div>
+
+                <div class="form-group full">
+                    <div class="checkbox-row" style="background:rgba(248,113,113,0.06);border-color:rgba(248,113,113,0.2)">
+                        <input type="checkbox" name="safety_confirmed" id="safety_confirmed" required>
+                        <label for="safety_confirmed" style="color:var(--red)">
+                            🛡️ I confirm this food is safe for redistribution — expiry is valid, condition is acceptable, and food has been handled hygienically.
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <div style="margin-top:20px;display:flex;gap:10px">
+                <button type="submit" class="btn btn-primary">📦 Submit Surplus Entry</button>
+                <a href="/surplus" class="btn btn-secondary">Cancel</a>
+            </div>
+        </form>
+    </div>
+
+    <!-- Surplus List -->
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title">All Surplus Entries</div>
+            <span class="badge badge-gray">{{ surplus_list|length }} total</span>
+        </div>
+        <div class="table-wrapper">
+            {% if surplus_list %}
+            <table>
+                <thead>
+                    <tr>
+                        <th>Food / Donor</th>
+                        <th>Qty</th>
+                        <th>Expires</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for s in surplus_list %}
+                    <tr>
+                        <td>
+                            <strong style="display:block">{{ s.food_type }}</strong>
+                            <span style="font-size:12px;color:var(--text-muted)">{{ s.donor_name }} · {{ s.zone }}</span>
+                        </td>
+                        <td>{{ s.quantity }} {{ s.unit }}</td>
+                        <td style="font-size:12px;color:var(--text-muted)">{{ s.expiry_time[:16] }}</td>
+                        <td>
+                            {% if s.status == 'available' %}
+                            <span class="badge badge-green">Available</span>
+                            {% elif s.status == 'matched' %}
+                            <span class="badge badge-amber">Matched</span>
+                            {% elif s.status == 'delivered' %}
+                            <span class="badge badge-teal">Delivered</span>
+                            {% else %}
+                            <span class="badge badge-gray">{{ s.status }}</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="empty-state">
+                <div class="icon">🍱</div>
+                <p>No surplus entries yet. Add your first one!</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
